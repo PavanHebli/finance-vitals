@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { monthlyToPerPaycheck, paychecksPerYear, perPaycheckToWeekly, type PayFrequency } from "@vitals/shared";
 import { analytics } from "@/lib/analytics";
 
 // The landing page demo: type a paycheck, rent and bills, and see the weekly
 // spending number change as you type. Nothing is saved. It uses the same
 // shared math as the app (per paycheck amounts, weekly number), so the demo
-// and the real plan always agree.
+// and the real plan always agree. "Save this as my budget" carries these
+// numbers into setup (as URL parameters), which then only asks for the payday.
 
 const FREQUENCIES: { value: PayFrequency; label: string }[] = [
   { value: "biweekly", label: "Every 2 weeks" },
@@ -44,7 +47,7 @@ function NumberInput({ label, hint, value, onChange }: { label: string; hint: st
   );
 }
 
-export function PaycheckDemo() {
+export function PaycheckDemo({ hasPlan }: { hasPlan: boolean }) {
   const [paycheck, setPaycheck] = useState(2000);
   const [frequency, setFrequency] = useState<PayFrequency>("biweekly");
   const [rent, setRent] = useState(1300);
@@ -79,6 +82,17 @@ export function PaycheckDemo() {
     { label: "Savings", amount: saving, color: "#00a043" },
     { label: "Spending", amount: Math.max(0, spending), color: "var(--brand)" },
   ].filter((p) => p.amount > 0);
+  const setupLink =
+    "/budget/setup?" +
+    new URLSearchParams({
+      pay: String(paycheck),
+      freq: frequency,
+      rent: String(rent),
+      bills: String(bills),
+      save: String(saving),
+      ...(withInsurance ? { insurance: "1" } : {}),
+    }).toString();
+
   const barTotal = Math.max(paycheck, parts.reduce((sum, p) => sum + p.amount, 0)) || 1;
 
   return (
@@ -162,6 +176,27 @@ export function PaycheckDemo() {
             arrives, instead of being a surprise.
           </p>
         )}
+
+        <div className="mt-6 pt-5 border-t border-[var(--border)]">
+          {hasPlan ? (
+            <Link href="/budget" className="btn-primary w-full py-3 inline-flex items-center justify-center gap-2">
+              Go to my budget <ArrowRight size={16} />
+            </Link>
+          ) : (
+            <>
+              <Link
+                href={paycheck > 0 ? setupLink : "/budget/setup"}
+                className="btn-primary w-full py-3 inline-flex items-center justify-center gap-2"
+                onClick={() => analytics.track("cta_clicked", { cta: "demo_save", touched })}
+              >
+                Save this as my budget <ArrowRight size={16} />
+              </Link>
+              <p className="text-xs text-[var(--text-muted)] text-center mt-2">
+                Next: pick your payday. Your numbers come with you.
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

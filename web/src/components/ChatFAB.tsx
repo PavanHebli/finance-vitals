@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { X, ArrowUp, Loader2 } from "lucide-react";
-import { useStore, toApiFormData, formatBudgetContext } from "@/lib/store";
+import { useStore, toApiFormData, currentBudgetContext } from "@/lib/store";
 import { streamChat } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 
@@ -58,8 +58,6 @@ export function ChatFAB() {
     overallScore,
     mirror,
     chatSummary,
-    budgetCards,
-    distributionLog,
   } = useStore();
 
   // Close on Escape
@@ -115,7 +113,7 @@ export function ChatFAB() {
           provider: formData.provider || "",
           api_key: formData.apiKey || "",
           summarised_history: chatSummary,
-          budget_context: formatBudgetContext(budgetCards, distributionLog),
+          budget_context: currentBudgetContext(),
         },
         (chunk) => {
           streamed += chunk;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { formatBudgetContext, streamChat } from "@vitals/shared";
+import { chatBudgetContext, streamChat, todayInTimezone } from "@vitals/shared";
 import { currentScoreForm } from "@/lib/score";
 import type { Message } from "@vitals/shared";
 import { Sheet } from "@/components/sheet";
@@ -79,7 +79,7 @@ export function ChatFab() {
           provider: "",
           api_key: "",
           summarised_history: summary,
-          budget_context: formatBudgetContext(cards, log, schedule),
+          budget_context: chatBudgetContext(cards, log, schedule, schedule ? todayInTimezone(schedule.payTimezone) : ""),
         },
         (chunk) => {
           streamed += chunk;

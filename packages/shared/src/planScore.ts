@@ -78,3 +78,14 @@ export function planStoryContext(cards: BudgetCard[], schedule: PaySchedule, tod
   const spending = `- Spending money after bills and goals: $${plan.spendingMoney.toFixed(0)} per paycheck, about $${weekly.toFixed(0)} a week.`;
   return formatBudgetContext(cards, [], schedule) + "\n" + spending;
 }
+
+// What the AI chat is told about the budget: the payday plan when there is
+// one (with the weekly spending number), otherwise the old envelope cards.
+export function chatBudgetContext(
+  cards: BudgetCard[],
+  log: DistributionLogEntry[],
+  schedule: PaySchedule | null,
+  today: string
+): string {
+  return schedule ? planStoryContext(cards, schedule, today) : formatBudgetContext(cards, log);
+}
