@@ -82,3 +82,12 @@ test("the story context describes a once-in-a-while cost by its cost and due dat
   const text = planStoryContext(withInsurance, schedule, "2026-11-18");
   assert.match(text, /Set aside: Car insurance: costs \$600, due 2027-03-01, \$200 set aside so far/);
 });
+
+test("the chat gets the plan (with the weekly number) when there is one", () => {
+  const { chatBudgetContext } = require("../.test-build/planScore.js");
+  const withPlan = chatBudgetContext(cards, [], schedule, "2026-11-18");
+  assert.match(withPlan, /PAYDAY PLAN/);
+  assert.match(withPlan, /about \$475 a week/);
+  const noPlan = chatBudgetContext(cards, [], null, "");
+  assert.doesNotMatch(noPlan, /PAYDAY PLAN/);
+});

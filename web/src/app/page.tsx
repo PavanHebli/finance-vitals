@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarClock, Github, ShieldCheck, Smartphone } from "lucide-react";
 import { PaycheckDemo } from "@/components/PaycheckDemo";
 import { analytics } from "@/lib/analytics";
+import { useStore } from "@/lib/store";
 
 // ── Landing ──────────────────────────────────────────────────────────────────
 // What the app does, shown before anything is typed:
@@ -48,47 +49,31 @@ const BUILT = [
 ];
 
 export default function Landing() {
+  // Someone who already has a plan goes to it, instead of setting up a second one.
+  const hasPlan = useStore((st) => st.paySchedule !== null);
   return (
     <div className="max-w-5xl mx-auto px-4">
-      {/* Hero */}
-      <section className="py-14 sm:py-20 text-center">
+      {/* Hero: the promise, then the demo straight away. One flow: the numbers
+          typed in the demo carry into setup, so nothing is typed twice. */}
+      <section className="pt-14 sm:pt-20 pb-6 text-center">
         <p className="text-[var(--brand)] font-semibold text-sm tracking-widest uppercase mb-4">
           Free · No bank link · Open source
         </p>
         <h1 className="text-4xl md:text-6xl font-bold text-[var(--text)] leading-tight mb-6">
           Know what you can spend this week.
         </h1>
-        <p className="text-lg sm:text-xl text-[var(--text-muted)] max-w-2xl mx-auto mb-10 leading-relaxed">
+        <p className="text-lg sm:text-xl text-[var(--text-muted)] max-w-2xl mx-auto leading-relaxed">
           Vitals turns each paycheck into one number: what's safe to spend until next payday, after rent, bills and
-          savings. Then it scores how healthy your money is, out of 100.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <a
-            href="#try"
-            className="btn-primary text-base px-8 py-3 inline-flex items-center gap-2"
-            onClick={() => analytics.track("cta_clicked", { cta: "hero_try" })}
-          >
-            Try it now <ArrowRight size={16} />
-          </a>
-          <Link
-            href="/form"
-            className="btn-secondary text-base px-8 py-3"
-            onClick={() => analytics.track("cta_clicked", { cta: "hero_score" })}
-          >
-            Check my score
-          </Link>
-        </div>
-        <p className="text-sm text-[var(--text-muted)] mt-5">
-          No signup to try. Nothing is saved unless you create an account.{" "}
-          <Link href="/privacy" className="underline">How we handle your data</Link>
+          savings. Try it below with your own numbers.
         </p>
       </section>
 
-      {/* Live demo */}
-      <section id="try" className="py-12 border-t border-[var(--border)] scroll-mt-16">
-        <h2 className="text-2xl font-bold text-center mb-2">Try it with your own numbers</h2>
-        <p className="text-[var(--text-muted)] text-center mb-8">Change anything. The number updates as you type.</p>
-        <PaycheckDemo />
+      <section id="try" className="pb-12 scroll-mt-16">
+        <PaycheckDemo hasPlan={hasPlan} />
+        <p className="text-sm text-[var(--text-muted)] text-center mt-3">
+          No signup to try. Nothing is saved unless you create an account.{" "}
+          <Link href="/privacy" className="underline">How we handle your data</Link>
+        </p>
       </section>
 
       {/* How it works */}

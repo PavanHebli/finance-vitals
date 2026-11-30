@@ -13,6 +13,12 @@ import {
   budgetToFormData,
   toApiFormData,
   kindForPurpose,
+  markOccasionalPaid,
+  startPaycheck,
+  chatBudgetContext,
+  todayInTimezone,
+  type CardKind,
+  type PaySchedule,
 } from "@vitals/shared";
 
 // Re-exported so existing `import { budgetToFormData } from "@/lib/store"`-
@@ -116,7 +122,7 @@ interface VitalsStore {
   financialProfile: FinancialProfile;
   addBudgetIncome: (amount: number) => void;
   addBudgetCard: (label: string, allocationMode: "percent" | "fixed", allocationValue: number, color: string, purpose: "expense" | "saving", description: string, goalAmount?: number) => void;
-  updateBudgetCard: (id: string, updates: Partial<Pick<BudgetCard, "label" | "allocationMode" | "allocationValue" | "color" | "purpose" | "description" | "goalAmount" | "savedSoFar">>) => void;
+  updateBudgetCard: (id: string, updates: Partial<Pick<BudgetCard, "label" | "allocationMode" | "allocationValue" | "color" | "purpose" | "description" | "goalAmount" | "savedSoFar" | "isHousing" | "isDebt" | "dueDate">>) => void;
   updateBudgetSaved: (id: string, savedSoFar: number) => void;
   setBudgetCardBalance: (id: string, balance: number) => void;
   transferFromCash: (toCardId: string, amount: number) => { success: true } | { success: false; error: string };
@@ -125,10 +131,25 @@ interface VitalsStore {
   distributeBudget: () => { success: true } | { success: false; error: string };
   setFinancialProfile: (updates: Partial<FinancialProfile>) => void;
 
+  // Payday plan (same model as the phone app): a pay schedule, and cards
+  // whose amounts are per paycheck. null = no plan set up yet.
+  paySchedule: PaySchedule | null;
+  // The numbers the current score and story were made from (as JSON), so
+  // opening the Budget page again doesn't re-score and restart the story.
+  lastScoredForm: string | null;
+  setLastScoredForm: (form: string | null) => void;
+  setPaySchedule: (schedule: PaySchedule) => void;
+  addPlanCard: (card: { label: string; kind: CardKind; amountPerPaycheck: number; color: string; isHousing?: boolean; isDebt?: boolean; goalAmount?: number; dueDate?: string; balance?: number }) => void;
+  checkInPaycheck: (amount: number, payday: string) => void;
+  markPaid: (id: string, nextDueDate: string) => void;
+
   // Supabase sync — signed-in users only. `userId` is the single gate every
   // write-through below checks; guests never get a non-null value here, so
   // no Supabase call ever fires for them.
   userId: string | null;
+  // True once we know whether someone is signed in and their data is loaded,
+  // so pages can wait instead of flashing an empty state.
+  authChecked: boolean;
   setBudgetCards: (cards: BudgetCard[]) => void;
   setGoals: (goals: UserGoal[]) => void;
   setDistributionLog: (log: DistributionLogEntry[]) => void;
@@ -158,7 +179,10 @@ export const useStore = create<VitalsStore>()(
       budgetCards: defaultBudgetCards(),
       distributionLog: [],
       financialProfile: defaultFinancialProfile(),
+      paySchedule: null,
+      lastScoredForm: null,
       userId: null,
+      authChecked: false,
 
       setFormField: (key, value) =>
         set((s) => ({ formData: { ...s.formData, [key]: value } })),
@@ -166,8 +190,10 @@ export const useStore = create<VitalsStore>()(
       setFormData: (data) =>
         set((s) => ({ formData: { ...s.formData, ...data } })),
 
+      // A new score from anywhere (the Budget page or the score form) clears
+      // lastScoredForm; the Budget page sets it again right after its own score.
       setResults: (metrics, metricScores, overallScore, mirror) =>
-        set({ metrics, metricScores, overallScore, mirror }),
+        set({ metrics, metricScores, overallScore, mirror, lastScoredForm: null }),
 
       setNarrativeText: (text) => set({ narrativeText: text }),
       appendNarrative: (chunk) =>
@@ -336,6 +362,9 @@ export const useStore = create<VitalsStore>()(
           if (updates.description !== undefined)      row.description = updates.description;
           if (updates.goalAmount !== undefined)       row.goal_amount = updates.goalAmount;
           if (updates.savedSoFar !== undefined)       row.saved_so_far = updates.savedSoFar;
+          if (updates.isHousing !== undefined)        row.is_housing = updates.isHousing;
+          if (updates.isDebt !== undefined)           row.is_debt = updates.isDebt;
+          if (updates.dueDate !== undefined)          row.due_date = updates.dueDate;
           if (Object.keys(row).length > 0) {
             const supabase = createClient();
             fireAndForget(supabase.from("budget_cards").update(row).eq("id", id));
@@ -457,8 +486,122 @@ export const useStore = create<VitalsStore>()(
         }
       },
 
+      setLastScoredForm: (form) => set({ lastScoredForm: form }),
+
+      // Save the pay schedule. Signed-in users get it in user_settings too
+      // (upsert, because the settings row may not exist yet).
+      setPaySchedule: (schedule) => {
+        set({ paySchedule: schedule });
+        const { userId } = get();
+        if (userId) {
+          const supabase = createClient();
+          fireAndForget(supabase.from("user_settings").upsert({
+            user_id: userId,
+            pay_frequency: schedule.frequency,
+            next_payday: schedule.nextPayday,
+            pay_timezone: schedule.payTimezone ?? null,
+            paycheck_amount: schedule.paycheckAmount ?? null,
+          }));
+        }
+      },
+
+      // Add a card for the payday plan: a bill, a once-in-a-while cost or a
+      // goal, with a fixed amount per paycheck. The older card screens still
+      // read `purpose`, so it is set to match the kind.
+      addPlanCard: ({ label, kind, amountPerPaycheck, color, isHousing, isDebt, goalAmount, dueDate, balance }) => {
+        const newCard: BudgetCard = {
+          id: newId(),
+          label,
+          type: "custom",
+          allocationMode: "fixed",
+          allocationValue: amountPerPaycheck,
+          balance: balance ?? 0,
+          paused: false,
+          color,
+          purpose: kind === "goal" ? "saving" : "expense",
+          createdAt: new Date().toISOString(),
+          kind,
+          isHousing: isHousing ?? false,
+          isDebt: isDebt ?? false,
+          ...(goalAmount && goalAmount > 0 ? { goalAmount } : {}),
+          ...(dueDate ? { dueDate } : {}),
+        };
+        const customCountBefore = get().budgetCards.filter(c => c.type === "custom").length;
+        // New cards go before the Cash in Hand card, which stays last.
+        set(s => ({
+          budgetCards: [
+            ...s.budgetCards.filter(c => c.type !== "cash"),
+            newCard,
+            ...s.budgetCards.filter(c => c.type === "cash"),
+          ],
+        }));
+        const { userId } = get();
+        if (userId) {
+          const supabase = createClient();
+          fireAndForget(supabase.from("budget_cards").insert(budgetCardToRow(newCard, userId, 2 + customCountBefore)));
+        }
+      },
+
+      // The payday check-in: apply this paycheck to the plan. Bills reset,
+      // once-in-a-while costs and goals build up, spending money is set to
+      // what's left, and the next payday moves forward.
+      checkInPaycheck: (amount, payday) => {
+        const { budgetCards, distributionLog, paySchedule } = get();
+        if (!paySchedule) return;
+
+        const result = startPaycheck(budgetCards, amount, payday, paySchedule.frequency);
+        const cash = result.cards.find(c => c.type === "cash");
+        const entry: DistributionLogEntry = {
+          id: newId(),
+          timestamp: new Date().toISOString(),
+          incomeAmount: amount,
+          allocations: [
+            ...result.plan.allocations,
+            ...(cash ? [{ cardId: cash.id, label: cash.label, amount: result.plan.spendingMoney }] : []),
+          ],
+        };
+
+        set({ budgetCards: result.cards, distributionLog: [entry, ...distributionLog] });
+        // Saves the new next payday (and this paycheck's amount) like any schedule change.
+        get().setPaySchedule({ ...paySchedule, nextPayday: result.nextPayday, paycheckAmount: amount });
+
+        const { userId } = get();
+        if (userId) {
+          const supabase = createClient();
+          // Save only the cards whose balance changed, then the log entry.
+          const oldBalances = new Map(budgetCards.map(c => [c.id, c.balance]));
+          for (const card of result.cards) {
+            if (card.balance !== oldBalances.get(card.id)) {
+              fireAndForget(supabase.from("budget_cards").update({ balance: card.balance }).eq("id", card.id));
+            }
+          }
+          fireAndForget(supabase.from("distribution_log").insert({
+            id: entry.id,
+            user_id: userId,
+            income_amount: entry.incomeAmount,
+            allocations: entry.allocations,
+            timestamp: entry.timestamp,
+          }));
+        }
+      },
+
+      // A once-in-a-while cost was paid: what was set aside goes to the bill,
+      // and it is due again on `nextDueDate`.
+      markPaid: (id, nextDueDate) => {
+        const card = get().budgetCards.find(c => c.id === id);
+        if (!card) return;
+        const paid = markOccasionalPaid(card, nextDueDate);
+        set(s => ({ budgetCards: s.budgetCards.map(c => (c.id === id ? paid : c)) }));
+        const { userId } = get();
+        if (userId) {
+          const supabase = createClient();
+          fireAndForget(supabase.from("budget_cards").update({ balance: paid.balance, due_date: paid.dueDate }).eq("id", id));
+        }
+      },
+
       resetResults: () =>
         set({
+          lastScoredForm: null,
           metrics: null,
           metricScores: null,
           overallScore: null,
@@ -473,7 +616,7 @@ export const useStore = create<VitalsStore>()(
       setBudgetCards: (cards) => set({ budgetCards: cards }),
       setGoals: (goals) => set({ goals }),
       setDistributionLog: (log) => set({ distributionLog: log }),
-      hydrateUserId: (userId) => set({ userId }),
+      hydrateUserId: (userId) => set({ userId, authChecked: true }),
       resetToGuestState: () =>
         set({
           userId: null,
@@ -481,7 +624,17 @@ export const useStore = create<VitalsStore>()(
           goals: [],
           distributionLog: [],
           financialProfile: defaultFinancialProfile(),
+          paySchedule: null,
+          lastScoredForm: null,
         }),
     })
 );
 
+
+// What the AI chat is told about the budget right now: the payday plan (with
+// the weekly spending number) when there is one, otherwise the envelope cards.
+export function currentBudgetContext(): string {
+  const { budgetCards, distributionLog, paySchedule } = useStore.getState();
+  const today = paySchedule ? todayInTimezone(paySchedule.payTimezone) : "";
+  return chatBudgetContext(budgetCards, distributionLog, paySchedule, today);
+}

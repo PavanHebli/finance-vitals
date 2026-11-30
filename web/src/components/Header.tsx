@@ -17,8 +17,8 @@ interface AccountInfo {
 
 const NAV_ITEMS = [
   { href: "/",          label: "Home",             icon: Home },
-  { href: "/form",      label: "Check my health",  icon: FileText },
-  { href: "/budget",    label: "Budget Planner",   icon: Wallet },
+  { href: "/budget",    label: "Budget",           icon: Wallet },
+  { href: "/form",      label: "Check my score",   icon: FileText },
   { href: "/progress",  label: "Progress",         icon: TrendingUp },
   { href: "/feedback",  label: "Give feedback",    icon: MessageSquare },
 ];
@@ -161,14 +161,19 @@ export function Header() {
         supabase.from("budget_cards").delete().eq("user_id", user.id),
         supabase.from("goals").delete().eq("user_id", user.id),
         supabase.from("distribution_log").delete().eq("user_id", user.id),
+        // The payday plan's schedule too, so a cleared account has no plan left.
+        supabase
+          .from("user_settings")
+          .update({ pay_frequency: null, next_payday: null, pay_timezone: null, paycheck_amount: null })
+          .eq("user_id", user.id),
       ]);
     }
 
     analytics.track("data_cleared");
     setClearing(false);
     setShowClearModal(false);
-    router.push("/");
-    router.refresh();
+    // A full reload, so the plan and cards in memory are loaded again from scratch.
+    window.location.assign("/");
   }
 
   // Initialise from localStorage on mount
