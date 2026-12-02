@@ -123,6 +123,8 @@ export async function streamChat(
     api_key: string;
     summarised_history?: string;
     budget_context?: string;
+    // Which app is asking, so "how do I..." answers name that app's buttons.
+    platform?: "web" | "mobile";
   },
   onChunk: (chunk: string) => void,
   onSummaryUpdate?: (summary: string) => void

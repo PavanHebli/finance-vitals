@@ -3,7 +3,7 @@ from fastapi.responses import StreamingResponse
 from starlette.concurrency import iterate_in_threadpool
 from models import ChatRequest
 from core.chat import (
-    is_out_of_scope, _OUT_OF_SCOPE_RESPONSE,
+    is_out_of_scope, _OUT_OF_SCOPE_RESPONSE, OFF_TOPIC_RESPONSE,
     classify_question, build_snapshot_context, build_messages,
     call_llm_chat, maybe_summarise, STARTER_QUESTIONS,
 )
@@ -40,8 +40,15 @@ def stream_chat(req: ChatRequest):
     history, summary = maybe_summarise(history, req.summarised_history, provider, api_key)
 
     categories       = classify_question(req.message, provider, api_key)
+
+    # Outside money and the app: a fixed friendly answer, without calling the main model.
+    if categories[0] == "off_topic":
+        def off_topic():
+            yield OFF_TOPIC_RESPONSE
+        return StreamingResponse(iterate_in_threadpool(off_topic()), media_type="text/plain")
+
     snapshot_context = build_snapshot_context(state, metrics, metric_scores, req.overall_score, req.mirror.model_dump())
-    messages         = build_messages(snapshot_context, history + [{"role": "user", "content": req.message}], categories, summary, req.budget_context)
+    messages         = build_messages(snapshot_context, history + [{"role": "user", "content": req.message}], categories, summary, req.budget_context, req.platform)
 
     def generate():
         for chunk in call_llm_chat(messages, provider, api_key, state=state, categories=categories):

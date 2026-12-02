@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { fetchScore, planDebtMonthly, planStoryContext, scoreFormData, streamNarrative, todayInTimezone, type PaySchedule } from "@/lib/api";
 import { MoneyField } from "@/components/plan/MoneyField";
 import { analytics } from "@/lib/analytics";
 import { money } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { AiText } from "@/components/AiText";
 
 // The health score for the payday plan. The plan gives pay, rent, bills, loan
 // payments and goals; the score also needs two numbers the plan can't know:
@@ -179,7 +178,7 @@ export function PlanScore({ schedule }: { schedule: PaySchedule }) {
           <p className="text-sm font-semibold mb-2">✦ Your story</p>
           {narrativeText ? (
             <div className="prose-vitals text-sm text-[var(--text)]">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{narrativeText}</ReactMarkdown>
+              <AiText text={narrativeText} />
             </div>
           ) : (
             <p className="text-sm text-[var(--text-muted)] animate-pulse">Writing your story…</p>

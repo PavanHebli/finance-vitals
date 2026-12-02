@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { ArrowUp } from "lucide-react";
 import { useStore, toApiFormData, currentBudgetContext } from "@/lib/store";
 import { streamChat } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import type { FormData, MetricScores } from "@/lib/types";
+import { AiText } from "@/components/AiText";
 
 function buildStarters(fd: FormData, scores: MetricScores | null): string[] {
   const qs: string[] = ["What should I focus on first to improve my finances?"];
@@ -89,6 +88,7 @@ export function InlineChat() {
           api_key:            formData.apiKey,
           summarised_history: chatSummary,
           budget_context:     currentBudgetContext(),
+          platform: "web",
         },
         (chunk) => {
           assistantText += chunk;
@@ -139,7 +139,7 @@ export function InlineChat() {
             </p>
           ) : (
             <div key={i} className="prose-vitals text-[var(--text)] text-sm leading-relaxed">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+              <AiText text={msg.content} />
             </div>
           )
         )}
@@ -148,7 +148,7 @@ export function InlineChat() {
         {streaming && (
           streamBuf ? (
             <div className="prose-vitals text-[var(--text)] text-sm leading-relaxed">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamBuf}</ReactMarkdown>
+              <AiText text={streamBuf} />
               <span className="inline-block w-1 h-4 bg-[var(--brand)] animate-pulse ml-0.5 align-middle" />
             </div>
           ) : (

@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import type { Metrics, MetricScores } from "@/lib/types";
 import { analytics } from "@/lib/analytics";
+import { AiText } from "@/components/AiText";
 
 const EDUCATION: Record<string, Record<string, { title: string; body: string }>> = {
   savings_rate: {
@@ -72,7 +71,7 @@ export function Narrative({
           </div>
         )}
         <div className="prose-vitals text-[var(--text)] text-sm leading-relaxed">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+          <AiText text={text} />
         </div>
         {loading && text && (
           <span className="inline-block w-1 h-4 bg-[var(--brand)] animate-pulse ml-0.5" />
