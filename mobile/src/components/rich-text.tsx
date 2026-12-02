@@ -1,10 +1,12 @@
 import { Text, type StyleProp, type TextStyle } from "react-native";
+import { plainMath } from "@vitals/shared";
 
 // The AI writes a little Markdown: **bold**, "- " bullets and "## " headings.
 // A plain <Text> shows the stars as they are, so this draws just those three.
+// Any LaTeX math is turned into plain math first (packages/shared/src/aiText.ts).
 // Example: "**Savings rate** is 12%" -> "Savings rate" in bold, then " is 12%".
 export function RichText({ text, style, boldColor }: { text: string; style?: StyleProp<TextStyle>; boldColor?: string }) {
-  const lines = text.split("\n");
+  const lines = plainMath(text).split("\n");
   return (
     <Text style={style}>
       {lines.map((line, i) => {
@@ -34,7 +36,7 @@ export function RichText({ text, style, boldColor }: { text: string; style?: Sty
 
 // The same text with the Markdown marks removed, for short previews.
 export function plainText(text: string): string {
-  return text
+  return plainMath(text)
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/^#+\s*/gm, "")
     .replace(/^\s*[-*] /gm, "• ");

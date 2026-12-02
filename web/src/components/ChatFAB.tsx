@@ -5,6 +5,7 @@ import { X, ArrowUp, Loader2 } from "lucide-react";
 import { useStore, toApiFormData, currentBudgetContext } from "@/lib/store";
 import { streamChat } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
+import { AiText } from "@/components/AiText";
 
 // ── Vitals chat icon — four-pointed sparkle ───────────────────────────────────
 
@@ -114,6 +115,7 @@ export function ChatFAB() {
           api_key: formData.apiKey || "",
           summarised_history: chatSummary,
           budget_context: currentBudgetContext(),
+          platform: "web",
         },
         (chunk) => {
           streamed += chunk;
@@ -235,7 +237,11 @@ export function ChatFAB() {
                     : { background: "var(--bg-2)", color: "var(--text)", borderBottomLeftRadius: "6px" }
                 }
               >
-                <p className="whitespace-pre-wrap">{m.content}</p>
+                {m.role === "user" ? (
+                  <p className="whitespace-pre-wrap">{m.content}</p>
+                ) : (
+                  <div className="prose-vitals"><AiText text={m.content} /></div>
+                )}
               </div>
             </div>
           ))}
@@ -249,7 +255,7 @@ export function ChatFAB() {
               >
                 {loading && !answer
                   ? <Loader2 size={14} className="animate-spin text-[var(--brand)]" />
-                  : <p className="whitespace-pre-wrap">{answer}<span className="inline-block w-0.5 h-3.5 bg-[var(--brand)] ml-0.5 animate-pulse" /></p>
+                  : <div className="prose-vitals"><AiText text={answer} /><span className="inline-block w-0.5 h-3.5 bg-[var(--brand)] ml-0.5 animate-pulse" /></div>
                 }
               </div>
             </div>

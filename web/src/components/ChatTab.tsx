@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { Send } from "lucide-react";
 import { useStore, toApiFormData, currentBudgetContext } from "@/lib/store";
 import { streamChat } from "@/lib/api";
 import type { Message } from "@/lib/types";
+import { AiText } from "@/components/AiText";
 
 const STARTERS = [
   "Why is my score low and what should I focus on first?",
@@ -57,6 +56,7 @@ export function ChatTab() {
           api_key:           formData.apiKey,
           summarised_history: chatSummary,
           budget_context:     currentBudgetContext(),
+          platform: "web",
         },
         (chunk) => {
           assistantText += chunk;
@@ -111,7 +111,7 @@ export function ChatTab() {
             >
               {msg.role === "assistant" ? (
                 <div className="prose-vitals">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                  <AiText text={msg.content} />
                 </div>
               ) : (
                 msg.content
@@ -126,7 +126,7 @@ export function ChatTab() {
             <div className="max-w-[85%] px-4 py-3 rounded-2xl rounded-tl-sm bg-[var(--bg-2)] border border-[var(--border)] text-sm text-[var(--text)]">
               {streamBuf ? (
                 <div className="prose-vitals">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamBuf}</ReactMarkdown>
+                  <AiText text={streamBuf} />
                   <span className="inline-block w-1 h-4 bg-[var(--brand)] animate-pulse ml-0.5" />
                 </div>
               ) : (

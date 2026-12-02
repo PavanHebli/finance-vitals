@@ -80,6 +80,7 @@ export function ChatFab() {
           api_key: "",
           summarised_history: summary,
           budget_context: chatBudgetContext(cards, log, schedule, schedule ? todayInTimezone(schedule.payTimezone) : ""),
+          platform: "mobile",
         },
         (chunk) => {
           streamed += chunk;

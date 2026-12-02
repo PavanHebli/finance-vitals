@@ -164,6 +164,8 @@ class ChatRequest(BaseModel):
     api_key: str
     summarised_history: str = ""
     budget_context: str = ""
+    # Which app is asking ("web" or "mobile"), so app questions get that app's screens.
+    platform: str = "web"
 
 
 # ── /goal/extract ─────────────────────────────────────────────────────────────
