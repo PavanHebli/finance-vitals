@@ -76,7 +76,7 @@ Build in this order, each piece visible on its own with sample data first, then 
 
 ## Next: the payday plan
 
-The Budget tab is being rebuilt as the payday plan (pay schedules, bills that reset, goals that build up, a weekly spending number, payday check-in and notification), together with the App Store/Play Store release. The spec and checklist live in `PAYDAY_PLAN.md` at the repo root (local file, not in git yet); new mobile work is tracked there, not here.
+The Budget tab is now the payday plan (pay schedules, bills, set-asides, goals, a weekly spending number, payday check-in and notification). What's next for the phone, including the App Store release, is tracked in `TODO.md` at the repo root; the reasoning is in `DECISIONS.md`.
 
 ## G. After V1 (deliberately later)
 
