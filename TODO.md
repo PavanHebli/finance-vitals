@@ -27,6 +27,7 @@ What's built, what's next, and what was decided against. The reasoning behind ea
 | F4 | Score card hints: "Updated just now" after a change, and a short note when a bill change doesn't move the score (see `DECISIONS.md` → the score) | ⬜ |
 | F5 | Re-source the 43% debt line in `api/core/export_pdf.py` (still cites the old CFPB rule; the rest of the app says "common lender guideline") | ⬜ |
 | F6 | Test sign-in and sync between the website and the phone on the live site | ⬜ |
+| F7 | "Add paydays to my calendar" on Budget, from the saved pay schedule (all three schedules); the event opens Budget | ✅ |
 
 ---
 

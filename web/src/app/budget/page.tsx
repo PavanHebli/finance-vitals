@@ -8,6 +8,7 @@ import { OccasionalModal } from "@/components/plan/OccasionalModal";
 import { PlanCardModal } from "@/components/plan/PlanCardModal";
 import { PlanScore } from "@/components/plan/PlanScore";
 import { PlanView } from "@/components/plan/PlanView";
+import { PaydayReminder } from "@/components/PaydayReminder";
 import { useStore } from "@/lib/store";
 
 // Budget: the payday plan on the web, the same plan as the phone app's Budget tab.
@@ -68,11 +69,14 @@ export default function BudgetPage() {
           <h1 className="text-2xl font-bold">Budget</h1>
           <p className="text-sm text-[var(--text-muted)]">Amounts are per paycheck. Click anything to change it.</p>
         </div>
-        {!userId && (
-          <p className="text-sm text-[var(--text-muted)]">
-            Not saved yet. <Link href="/auth" className="underline font-semibold">Sign in to keep this plan</Link>
-          </p>
-        )}
+        <div className="flex flex-col items-start sm:items-end gap-2">
+          <PaydayReminder schedule={schedule} />
+          {!userId && (
+            <p className="text-sm text-[var(--text-muted)]">
+              Not saved yet. <Link href="/auth" className="underline font-semibold">Sign in to keep this plan</Link>
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
