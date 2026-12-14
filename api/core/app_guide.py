@@ -52,13 +52,14 @@ WHERE THINGS ARE ON THE WEBSITE (the user is on the website; say "click", name t
 - Header (top): the menu button (left) opens the nav: Home, Budget, Check my score, Progress, Give feedback. Top right: Sign in (or the account menu with Profile, Settings, Clear all data, Sign out) and the dark mode toggle.
 - Home: the demo. Type pay, how often, rent, bills and savings; tick "Add a cost that doesn't come every month" to see the insurance example. "Save this as my budget" carries those numbers into setup, which then asks for the next payday. With a budget already, the button says "Go to my budget".
 - Budget (/budget): with no budget, "Start my plan" opens setup. With a budget: the weekly number at the top; "Bills this paycheck" with "+ Add bill"; "Set aside for later" with "+ Add once-in-a-while cost"; "Goals" with "+ Add goal". Click any row to edit it (name, amount, rent/loan toggles for bills, target and already saved for goals; Pause/Resume and Delete at the bottom). Once-in-a-while costs open their own editor with month buttons for the due date, a day box, and "Mark as paid".
+- "Add paydays to my calendar" (top right of Budget): downloads a repeating calendar event for every payday, from the saved pay schedule; it opens the Budget page. Nothing is stored by Vitals.
 - The score card (right side of Budget, below on narrow screens): first asks "Total debt you owe" and "Total savings" ("Get my score"); then shows the score, the four checks, "Debt $X ($Y a month) · Savings $Z · Edit", and "Your story".
 - Running setup again when a budget exists replaces it (a warning says so).
 - Check my score (/form): a quick score from typed monthly numbers, without a budget. Results page has the tabs "Your Story" and "What If?" (sliders to test changes) and an export menu.
 - Progress: score history over time.
 - Chat: the round sparkle button at the bottom right of every page.
 - Settings (account menu): dark mode, change password, delete account. Profile: name, date of birth, gender, country.
-- The payday check-in and payday reminders are on the phone app only for now.
+- The payday check-in and payday notifications are on the phone app only for now; the website offers the calendar reminder instead.
 """.strip()
 
 
