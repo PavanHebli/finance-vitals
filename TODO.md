@@ -79,7 +79,7 @@ Features that fit the payday plan, roughly in order.
 | H1 | Update the Anthropic model strings in `api/core/chat.py` (`claude-opus-4-6`; the classifier too) and the pinned `anthropic` SDK (0.40) | ⬜ |
 | H3 | Delete Expo template leftovers in `mobile/` (`LICENSE`, `README.md`, `scripts/`, `use-color-scheme.web.ts` if unused) | ⬜ |
 | H4 | `npm audit` review for web and mobile (no `--force`) | ⬜ |
-| H6 | README: describe the payday plan, screenshots, the stack, and self-hosting | ⬜ |
+| H6 | README: describe the payday plan, screenshots, the stack, and self-hosting | ✅ (self-hosting guide still to come, L13) |
 | H7 | Delete merged or stale branches (`nextjs-fastapi-prod`, `PROD_railway_Streamlit`, `payday-reminder`, `mobile-plan-screen`, `mobile-rich-text`, `shared-over-allocation`, `shared-pay-cycle`, `web-plan-store`) | ⬜ |
 | H8 | GitHub settings: require a PR to merge into `main`; auto-delete merged branches | ⬜ |
 | H9 | Fix `setup.sh` (root `npm install` for the workspace, mention mobile) and add `CONTRIBUTING.md` | ⬜ |
